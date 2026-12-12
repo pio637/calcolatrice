@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#000000">
+    <title>Calcolatrice</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Stile autentico iOS e prevenzione zoom/selezione accidentale durante il gioco */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            background-color: #000000;
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        /* Colori ufficiali Calcolatrice iOS Dark Mode */
+        .btn-func {
+            background-color: #a5a5a5;
+            color: #000000;
+            transition: background-color 0.12s ease-out;
+        }
+        .btn-func:active, .btn-func.pressed {
+            background-color: #d9d9d9;
+        }
+
+        .btn-num {
+            background-color: #333333;
+            color: #ffffff;
+            transition: background-color 0.12s ease-out;
+        }
+        .btn-num:active, .btn-num.pressed {
+            background-color: #737373;
+        }
+
+        .btn-op {
+            background-color: #ff9f0a;
+            color: #ffffff;
+            transition: background-color 0.15s ease-out, color 0.15s ease-out;
+        }
+        .btn-op:active, .btn-op.pressed {
+            background-color: #fcc78d;
+        }
+        .btn-op.active-op {
+            background-color: #ffffff;
+            color: #ff9f0a;
+        }
+
+        /* Animazione fluida per il testo del display */
+        #display-text {
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+            line-height: 1.05;
+            transition: font-size 0.08s ease-out;
+        }
+
+        /* Effetto flash ultra-discreto quando si cambia modalità con doppio AC */
+        @keyframes secretPulse {
+            0% { opacity: 1; transform: scale(1.8); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .pulse-indicator {
+            animation: secretPulse 0.4s ease-out;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center bg-black">
+
+    <!-- Contenitore principale responsive (a schermo intero su mobile, cornice iPhone su desktop) -->
+    <main class="relative w-full h-[100dvh] max-w-[430px] bg-black flex flex-col justify-between px-4 pb-6 pt-3 sm:h-[92dvh] sm:max-h-[880px] sm:rounded-[48px] sm:border sm:border-neutral-800 sm:shadow-2xl sm:px-5 sm:pb-8">
+
+        <!-- Barra superiore 100% pulita senza icone o pulsanti aggiuntivi -->
+        <header class="w-full flex items-center justify-center pt-1 pb-2 px-1">
+            <div class="w-16 h-1 bg-neutral-900 rounded-full hidden sm:block"></div>
+        </header>
+
+        <!-- Area Display Risultati -->
+        <section class="flex-1 flex flex-col justify-end items-end px-2 pb-4 overflow-hidden">
+            <!-- Piccola anteprima opzionale stile iOS 18 (mostra espressione solo se rilevante, molto discreta) -->
+            <div id="sub-display" class="text-neutral-500 text-lg sm:text-xl font-normal min-h-[28px] mb-1 tracking-tight truncate max-w-full"></div>
+            
+            <!-- Numero principale -->
+            <div id="display-wrapper" class="w-full flex justify-end items-end overflow-hidden">
+                <span id="display-text" class="text-white font-light text-[76px] sm:text-[84px] whitespace-nowrap">0</span>
+            </div>
+        </section>
+
+        <!-- Tastierino 5x4 stile iOS -->
+        <section id="keypad" class="grid grid-cols-4 gap-3 sm:gap-3.5 w-full">
+            <!-- Riga 1 -->
+            <button data-action="clear" id="btn-clear" class="btn-func aspect-square rounded-full flex items-center justify-center text-[30px] sm:text-[32px] font-medium">AC</button>
+            <button data-action="sign" class="btn-func aspect-square rounded-full flex items-center justify-center text-[28px] sm:text-[30px] font-medium">
+                <span class="tracking-tighter">⁺∕₋</span>
+            </button>
+            <button data-action="percent" class="btn-func aspect-square rounded-full flex items-center justify-center text-[30px] sm:text-[32px] font-medium">%</button>
+            <button data-operator="/" id="op-divide" class="btn-op aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[40px] font-normal pb-1">÷</button>
+
+            <!-- Riga 2 -->
+            <button data-digit="7" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">7</button>
+            <button data-digit="8" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">8</button>
+            <button data-digit="9" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">9</button>
+            <button data-operator="*" id="op-multiply" class="btn-op aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[40px] font-normal pb-1">×</button>
+
+            <!-- Riga 3 -->
+            <button data-digit="4" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">4</button>
+            <button data-digit="5" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">5</button>
+            <button data-digit="6" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">6</button>
+            <button data-operator="-" id="op-subtract" class="btn-op aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[40px] font-normal pb-1">−</button>
+
+            <!-- Riga 4 -->
+            <button data-digit="1" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">1</button>
+            <button data-digit="2" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">2</button>
+            <button data-digit="3" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">3</button>
+            <button data-operator="+" id="op-add" class="btn-op aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[40px] font-normal pb-1">+</button>
+
+            <!-- Riga 5 -->
+            <button data-digit="0" class="btn-num col-span-2 rounded-full flex items-center justify-start pl-7 sm:pl-8 text-[34px] sm:text-[38px] font-normal">0</button>
+            <button data-action="decimal" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">,</button>
+            <button data-action="equals" id="op-equals" class="btn-op aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[40px] font-normal pb-1">=</button>
+        </section>
+
+        <!-- Indicatore segreto visibile solo al mago (puntino di 3px in basso a sinistra: #2c2c2e = Magia attiva, nascosto = Normale) -->
+        <div id="magic-indicator" class="absolute bottom-2.5 left-3.5 w-[3px] h-[3px] rounded-full bg-[#2c2c2e] transition-opacity duration-200 pointer-events-none"></div>
+    </main>
+
+    <script>
+        /**
+         * Logica Calcolatrice iOS con effetto "Toxic Force" istantaneo (Data e Ora in formato GGMMOOMM)
+         */
+        (function () {
+            // --- STATO DELLA CALCOLATRICE ---
+            const state = {
+                currentInput: '0',            // Stringa numerica attualmente visibile (con punto decimale interno '.')
+                previousValue: null,          // Valore accumulato precedente (Number)
+                operator: null,               // Operatore attivo: '+', '-', '*', '/'
+                waitingForOperand: false,     // True subito dopo aver premuto un operatore
+                hasPerformedOperation: false, // True se è stato già eseguito almeno un calcolo
+                justEvaluated: false,         // True subito dopo aver premuto '='
+                lastExpression: '',           // Testo opzionale nella riga superiore
+
+                // --- STATO MAGIA ---
+                magicMode: true,              // Attiva all'avvio
+                trickArmed: false,            // True quando si preme '+' in Magic Mode
+                ghostRevealed: false,         // True dopo che il primo numero ha popolato l'intera differenza
+                targetDateNumber: 0,          // Intero GGMMOOMM bloccato al momento del primo tocco numerico
+
+                // --- DOPPIO TAP SU AC ---
+                lastClearTapTime: 0
+            };
+
+            // --- ELEMENTI DOM ---
+            const displayText = document.getElementById('display-text');
+            const subDisplay = document.getElementById('sub-display');
+            const btnClear = document.getElementById('btn-clear');
+            const magicIndicator = document.getElementById('magic-indicator');
+
+            const operatorButtons = {
+                '/': document.getElementById('op-divide'),
+                '*': document.getElementById('op-multiply'),
+                '-': document.getElementById('op-subtract'),
+                '+': document.getElementById('op-add')
+            };
+
+            /**
+             * Calcola l'intero attuale nel formato GGMMOOMM (Giorno, Mese, Ora, Minuti)
+             * Esempio: 12 Dicembre ore 13:12 -> 12121312
+             */
+            function getCurrentDateTimeInteger() {
+                const now = new Date();
+                const day = String(now.getDate()).padStart(2, '0');
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                return parseInt(`${day}${month}${hours}${minutes}`, 10);
+            }
+
+            /**
+             * Formatta un numero o stringa numerica in stile italiano (punto per le migliaia, virgola per i decimali)
+             * Esempio: "12121312" -> "12.121.312"
+             */
+            function formatItalianNumber(rawStr) {
+                if (rawStr === 'Errore') return 'Errore';
+
+                let isNegative = false;
+                let str = String(rawStr);
+                if (str.startsWith('-')) {
+                    isNegative = true;
+                    str = str.slice(1);
+                }
+
+                const parts = str.split('.');
+                let integerPart = parts[0] || '0';
+                const decimalPart = parts.length > 1 ? parts[1] : null;
+
+                // Aggiunge punti ogni 3 cifre nella parte intera
+                integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+                let formatted = (isNegative ? '-' : '') + integerPart;
+                if (decimalPart !== null) {
+                    formatted += ',' + decimalPart;
+                }
+                return formatted;
+            }
+
+            /**
+             * Adatta dinamicamente la dimensione del font del display in base alla lunghezza del numero
+             */
+            function adjustDisplayFontSize(formattedStr) {
+                const len = formattedStr.length;
+                let sizePx = 82;
+
+                if (len <= 6) {
+                    sizePx = 82;
+                } else if (len === 7) {
+                    sizePx = 72;
+                } else if (len === 8) {
+                    sizePx = 64;
+                } else if (len === 9) {
+                    sizePx = 56;
+                } else if (len === 10) {
+                    sizePx = 50;
+                } else if (len === 11) {
+                    sizePx = 45;
+                } else {
+                    sizePx = 38;
+                }
+
+                if (window.innerWidth < 370) {
+                    sizePx = Math.floor(sizePx * 0.88);
+                }
+
+                displayText.style.fontSize = `${sizePx}px`;
+            }
+
+            /**
+             * Aggiorna l'interfaccia visiva (display, tasto AC/C, evidenziazione operatori, puntino 3px)
+             */
+            function updateUI() {
+                const formatted = formatItalianNumber(state.currentInput);
+                displayText.textContent = formatted;
+                adjustDisplayFontSize(formatted);
+
+                subDisplay.textContent = state.lastExpression;
+
+                // Tasto AC vs C (come su iOS: se c'è un numero inserito diverso da 0 e non si è appena premuto '=', mostra 'C')
+                if (state.currentInput !== '0' && !state.waitingForOperand && !state.justEvaluated) {
+                    btnClear.textContent = 'C';
+                } else {
+                    btnClear.textContent = 'AC';
+                }
+
+                // Evidenziazione operatore attivo
+                Object.keys(operatorButtons).forEach(op => {
+                    const btn = operatorButtons[op];
+                    if (state.operator === op && state.waitingForOperand) {
+                        btn.classList.add('active-op');
+                    } else {
+                        btn.classList.remove('active-op');
+                    }
+                });
+
+                // Puntino segreto 3px (#2c2c2e) in basso a sinistra
+                magicIndicator.style.opacity = state.magicMode ? '1' : '0';
+            }
+
+            /**
+             * Attiva o disattiva la modalità magia tramite doppio tap su AC
+             */
+            function toggleMagicMode() {
+                state.magicMode = !state.magicMode;
+                state.trickArmed = false;
+                state.ghostRevealed = false;
+
+                magicIndicator.classList.remove('pulse-indicator');
+                void magicIndicator.offsetWidth;
+                if (state.magicMode) {
+                    magicIndicator.classList.add('pulse-indicator');
+                }
+                updateUI();
+            }
+
+            /**
+             * Esegue il calcolo matematico reale tra due numeri
+             */
+            function calculate(a, b, op) {
+                let res = 0;
+                switch (op) {
+                    case '+': res = a + b; break;
+                    case '-': res = a - b; break;
+                    case '*': res = a * b; break;
+                    case '/':
+                        if (b === 0) return 'Errore';
+                        res = a / b;
+                        break;
+                    default: return b;
+                }
+                return Math.round(res * 100000000) / 100000000;
+            }
+
+            /**
+             * Arma la forzatura "Toxic Force" quando viene premuto '+'
+             */
+            function armMagicForce(baseValue) {
+                const targetInt = getCurrentDateTimeInteger();
+                const roundedBase = Math.round(baseValue);
+                const diff = targetInt - roundedBase;
+
+                if (diff <= 0) {
+                    state.trickArmed = false;
+                    state.ghostRevealed = false;
+                    return;
+                }
+
+                state.trickArmed = true;
+                state.ghostRevealed = false;
+                state.targetDateNumber = targetInt;
+            }
+
+            /**
+             * Gestisce la pressione di un tasto numerico (0-9)
+             */
+            function handleDigit(digit) {
+                if (state.currentInput === 'Errore') {
+                    state.currentInput = '0';
+                }
+
+                // --- MODALITÀ SCRITTURA FANTASMA ISTANTANEA ---
+                if (state.magicMode && state.trickArmed) {
+                    // Al primo singolo numero toccato dopo '+', calcola l'ora esatta in questo istante
+                    // e inserisce CONTEMPORANEAMENTE tutte le cifre della differenza necessaria!
+                    if (!state.ghostRevealed) {
+                        const freshTargetInt = getCurrentDateTimeInteger();
+                        const baseVal = Math.round(state.previousValue || 0);
+                        const exactDiff = freshTargetInt - baseVal;
+
+                        if (exactDiff > 0) {
+                            state.targetDateNumber = freshTargetInt;
+                            state.currentInput = String(exactDiff);
+                            state.waitingForOperand = false;
+                            state.ghostRevealed = true;
+                            state.justEvaluated = false;
+                            updateUI();
+                            return;
+                        } else {
+                            // Se per assurdo la base superasse il target, disarma e prosegui normalmente
+                            state.trickArmed = false;
+                        }
+                    } else {
+                        // Eventuali altri tocchi numerici successivi vengono ignorati silenziosamente
+                        // così il numero completo già inserito resta intatto fino al '='
+                        return;
+                    }
+                }
+
+                // --- COMPORTAMENTO CALCOLATRICE NORMALE ---
+                if (state.waitingForOperand || state.justEvaluated) {
+                    state.currentInput = digit;
+                    state.waitingForOperand = false;
+                    if (state.justEvaluated) {
+                        state.lastExpression = '';
+                        state.hasPerformedOperation = false;
+                        state.justEvaluated = false;
+                    }
+                } else {
+                    const pureDigits = state.currentInput.replace(/[^0-9]/g, '');
+                    if (pureDigits.length >= 11) return;
+
+                    if (state.currentInput === '0') {
+                        state.currentInput = digit;
+                    } else {
+                        state.currentInput += digit;
+                    }
+                }
+
+                updateUI();
+            }
+
+            /**
+             * Gestisce la virgola decimale (',')
+             */
+            function handleDecimal() {
+                if (state.magicMode && state.trickArmed) {
+                    return;
+                }
+
+                if (state.waitingForOperand || state.justEvaluated) {
+                    state.currentInput = '0.';
+                    state.waitingForOperand = false;
+                    state.justEvaluated = false;
+                    updateUI();
+                    return;
+                }
+
+                if (!state.currentInput.includes('.')) {
+                    state.currentInput += '.';
+                }
+                updateUI();
+            }
+
+            /**
+             * Gestisce gli operatori (+, −, ×, ÷)
+             */
+            function handleOperator(nextOp) {
+                if (state.currentInput === 'Errore') return;
+
+                const inputValue = parseFloat(state.currentInput);
+
+                // Cambio operatore prima di digitare il secondo numero
+                if (state.operator && state.waitingForOperand) {
+                    state.operator = nextOp;
+                    if (state.magicMode && nextOp === '+' && state.previousValue !== null && state.previousValue !== 0) {
+                        armMagicForce(state.previousValue);
+                    } else {
+                        state.trickArmed = false;
+                        state.ghostRevealed = false;
+                    }
+                    updateUI();
+                    return;
+                }
+
+                if (state.previousValue === null) {
+                    state.previousValue = inputValue;
+                } else if (state.operator) {
+                    if (state.magicMode && state.trickArmed && state.operator === '+') {
+                        const finalMagic = state.ghostRevealed ? state.targetDateNumber : getCurrentDateTimeInteger();
+                        state.currentInput = String(finalMagic);
+                        state.previousValue = finalMagic;
+                        state.trickArmed = false;
+                        state.ghostRevealed = false;
+                    } else {
+                        const result = calculate(state.previousValue, inputValue, state.operator);
+                        state.currentInput = String(result);
+                        state.previousValue = result === 'Errore' ? null : result;
+                    }
+                    state.hasPerformedOperation = true;
+                }
+
+                state.waitingForOperand = true;
+                state.operator = nextOp;
+                state.justEvaluated = false;
+
+                // Innesca il trucco quando si preme '+' partendo da un risultato o da un numero
+                if (state.magicMode && nextOp === '+' && state.previousValue !== null && state.previousValue !== 0) {
+                    armMagicForce(state.previousValue);
+                } else {
+                    state.trickArmed = false;
+                    state.ghostRevealed = false;
+                }
+
+                updateUI();
+            }
+
+            /**
+             * Gestisce il tasto Uguale ('=')
+             */
+            function handleEquals() {
+                if (state.operator === null || state.previousValue === null || state.currentInput === 'Errore') {
+                    return;
+                }
+
+                // --- RIVELAZIONE MAGICA ---
+                if (state.magicMode && state.trickArmed && state.operator === '+') {
+                    const baseVal = Math.round(state.previousValue);
+                    // Se lo spettatore ha già toccato un numero, la differenza a schermo è già fissata su state.currentInput
+                    // e la somma aritmetica dà esattamente state.targetDateNumber!
+                    const finalResult = state.ghostRevealed
+                        ? (baseVal + parseInt(state.currentInput, 10))
+                        : getCurrentDateTimeInteger();
+                    const shownSecondOperand = state.ghostRevealed
+                        ? parseInt(state.currentInput, 10)
+                        : (finalResult - baseVal);
+
+                    state.lastExpression = `${formatItalianNumber(baseVal)} + ${formatItalianNumber(shownSecondOperand)}`;
+                    state.currentInput = String(finalResult);
+                    state.previousValue = null;
+                    state.operator = null;
+                    state.waitingForOperand = false;
+                    state.hasPerformedOperation = true;
+                    state.justEvaluated = true;
+                    state.trickArmed = false;
+                    state.ghostRevealed = false;
+
+                    updateUI();
+                    return;
+                }
+
+                // --- CALCOLO NORMALE ---
+                const inputValue = parseFloat(state.currentInput);
+                const opSymbol = { '+': '+', '-': '−', '*': '×', '/': '÷' }[state.operator];
+                const result = calculate(state.previousValue, inputValue, state.operator);
+
+                state.lastExpression = `${formatItalianNumber(state.previousValue)} ${opSymbol} ${formatItalianNumber(inputValue)}`;
+                state.currentInput = String(result);
+                state.previousValue = null;
+                state.operator = null;
+                state.waitingForOperand = false;
+                state.hasPerformedOperation = (result !== 'Errore' && result !== 0);
+                state.justEvaluated = true;
+
+                updateUI();
+            }
+
+            /**
+             * Gestisce il tasto AC / C e il doppio tocco segreto (entro 600ms) per attivare/disattivare la magia
+             */
+            function handleClear() {
+                const now = Date.now();
+                const isDoubleTap = (now - state.lastClearTapTime) <= 600;
+                state.lastClearTapTime = now;
+
+                // Se il tasto mostra 'C' (cancellazione parziale dell'operando corrente)
+                if (btnClear.textContent === 'C') {
+                    state.currentInput = '0';
+                    state.waitingForOperand = true;
+                    if (state.trickArmed) {
+                        state.ghostRevealed = false;
+                    }
+                    updateUI();
+
+                    if (isDoubleTap) {
+                        toggleMagicMode();
+                    }
+                    return;
+                }
+
+                // Reset completo (AC)
+                state.currentInput = '0';
+                state.previousValue = null;
+                state.operator = null;
+                state.waitingForOperand = false;
+                state.hasPerformedOperation = false;
+                state.justEvaluated = false;
+                state.lastExpression = '';
+                state.trickArmed = false;
+                state.ghostRevealed = false;
+
+                if (isDoubleTap) {
+                    toggleMagicMode();
+                } else {
+                    updateUI();
+                }
+            }
+
+            /**
+             * Gestisce il cambio segno (+/-)
+             */
+            function handleSign() {
+                if (state.currentInput === '0' || state.currentInput === 'Errore') return;
+                if (state.magicMode && state.trickArmed) return;
+
+                if (state.currentInput.startsWith('-')) {
+                    state.currentInput = state.currentInput.slice(1);
+                } else {
+                    state.currentInput = '-' + state.currentInput;
+                }
+                updateUI();
+            }
+
+            /**
+             * Gestisce la percentuale (%)
+             */
+            function handlePercent() {
+                if (state.currentInput === 'Errore') return;
+                if (state.magicMode && state.trickArmed) return;
+
+                const val = parseFloat(state.currentInput);
+                const res = Math.round((val / 100) * 100000000) / 100000000;
+                state.currentInput = String(res);
+                updateUI();
+            }
+
+            // --- EVENT LISTENER TASTIERINO (Click / Touch immediato) ---
+            document.getElementById('keypad').addEventListener('click', (e) => {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+
+                if (btn.dataset.digit !== undefined) {
+                    handleDigit(btn.dataset.digit);
+                } else if (btn.dataset.operator !== undefined) {
+                    handleOperator(btn.dataset.operator);
+                } else if (btn.dataset.action !== undefined) {
+                    switch (btn.dataset.action) {
+                        case 'clear': handleClear(); break;
+                        case 'sign': handleSign(); break;
+                        case 'percent': handlePercent(); break;
+                        case 'decimal': handleDecimal(); break;
+                        case 'equals': handleEquals(); break;
+                    }
+                }
+            });
+
+            // --- SUPPORTO TASTIERA FISICA (utile per testare da PC) ---
+            document.addEventListener('keydown', (e) => {
+                if (e.key >= '0' && e.key <= '9') {
+                    handleDigit(e.key);
+                } else if (e.key === ',' || e.key === '.') {
+                    handleDecimal();
+                } else if (e.key === '+') {
+                    handleOperator('+');
+                } else if (e.key === '-') {
+                    handleOperator('-');
+                } else if (e.key === '*') {
+                    handleOperator('*');
+                } else if (e.key === '/') {
+                    e.preventDefault();
+                    handleOperator('/');
+                } else if (e.key === 'Enter' || e.key === '=') {
+                    e.preventDefault();
+                    handleEquals();
+                } else if (e.key === 'Escape' || e.key === 'Backspace') {
+                    handleClear();
+                } else if (e.key === '%') {
+                    handlePercent();
+                }
+            });
+
+            // Inizializzazione display all'avvio
+            updateUI();
+        })();
+    </script>
+</body>
+</html>
