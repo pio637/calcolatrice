@@ -9,7 +9,6 @@
     <title>Calcolatrice</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* Stile autentico iOS (iOS 18+ / 26/27 Liquid Glass & Dark Mode) e prevenzione zoom/selezione */
         * {
             -webkit-tap-highlight-color: transparent;
             -webkit-touch-callout: none;
@@ -29,55 +28,54 @@
             overflow: hidden;
         }
 
-        /* Tasti stile moderno iOS: circoli perfetti con leggero bordo interno e feedback elastico */
+        .btn-header {
+            background-color: #1c1c1e;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            transition: transform 0.12s ease-out, background-color 0.15s ease-out;
+        }
+        .btn-header:active {
+            transform: scale(0.92);
+            background-color: #2c2c2e;
+        }
+
         .calc-btn {
             position: relative;
-            overflow: hidden;
             transition: transform 0.1s cubic-bezier(0.25, 0.46, 0.45, 0.94), background-color 0.15s ease-out, color 0.15s ease-out;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.08);
         }
-
         .calc-btn:active, .calc-btn.pressed {
-            transform: scale(0.95);
+            transform: scale(0.94);
         }
 
-        /* Funzioni superiori (grigio medio-scuro moderno iOS con icone bianche) */
         .btn-func {
             background-color: #5c5c5e;
             color: #ffffff;
         }
         .btn-func:active, .btn-func.pressed {
-            background-color: #848487;
+            background-color: #828285;
         }
 
-        /* Numeri (grigio scuro vellutato) */
         .btn-num {
-            background-color: #2c2c2e;
+            background-color: #2b2b2d;
             color: #ffffff;
         }
         .btn-num:active, .btn-num.pressed {
-            background-color: #545458;
+            background-color: #4f4f52;
         }
 
-        /* Operatori (arancione iOS brillante) */
         .btn-op {
             background-color: #ff9f0a;
             color: #ffffff;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.16);
         }
         .btn-op:active, .btn-op.pressed {
             background-color: #ffc56b;
         }
-        .btn-op.active-op {
-            background-color: #ffffff;
-            color: #ff9f0a;
-            box-shadow: 0 0 12px rgba(255, 159, 10, 0.25);
-        }
 
-        /* Animazione fluida per il testo del display */
         #display-text {
             font-variant-numeric: tabular-nums;
-            letter-spacing: -0.025em;
+            letter-spacing: -0.02em;
             line-height: 1.05;
             transition: font-size 0.08s ease-out;
         }
@@ -87,7 +85,6 @@
             letter-spacing: -0.01em;
         }
 
-        /* Effetto flash ultra-discreto quando si cambia modalità con doppio AC */
         @keyframes secretPulse {
             0% { opacity: 1; transform: scale(1.8); }
             100% { opacity: 1; transform: scale(1); }
@@ -95,151 +92,125 @@
         .pulse-indicator {
             animation: secretPulse 0.4s ease-out;
         }
-
-        /* Barra Home Indicator stile iPhone */
-        .home-indicator {
-            width: 134px;
-            height: 5px;
-            background-color: #ffffff;
-            border-radius: 999px;
-            opacity: 0.9;
-        }
     </style>
 </head>
 <body class="flex items-center justify-center bg-black">
 
-    <!-- Contenitore principale responsive (a schermo intero su mobile, cornice iPhone su desktop) -->
-    <main class="relative w-full h-[100dvh] max-w-[430px] bg-black flex flex-col justify-between px-4 pb-2 pt-3 sm:h-[92dvh] sm:max-h-[880px] sm:rounded-[52px] sm:border sm:border-neutral-800/80 sm:shadow-2xl sm:px-5 sm:pb-3">
+    <main class="relative w-full h-[100dvh] max-w-[430px] bg-black flex flex-col justify-between px-4 pb-8 pt-4 sm:h-[92dvh] sm:max-h-[880px] sm:rounded-[52px] sm:border sm:border-neutral-800/80 sm:shadow-2xl sm:px-5 sm:pb-10 sm:pt-6">
 
-        <!-- Barra superiore pulita con icona cronologia discreta (solo estetica) -->
-        <header class="w-full flex items-center justify-between pt-2 pb-1 px-1">
-            <!-- Icona Cronologia (menu a 3 linee stile iOS) -->
-            <button type="button" aria-label="Cronologia" class="w-9 h-9 flex items-center justify-center rounded-full text-[#ff9f0a] opacity-90 hover:opacity-100 active:scale-90 transition-transform">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                    <line x1="4" y1="7" x2="20" y2="7"></line>
-                    <line x1="4" y1="12" x2="20" y2="12"></line>
-                    <line x1="4" y1="17" x2="14" y2="17"></line>
+        <!-- Barra superiore -->
+        <header class="w-full flex items-center justify-between pt-2 pb-1 px-0.5">
+            <button type="button" aria-label="Cronologia" class="btn-header w-11 h-11 rounded-full flex items-center justify-center">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <polyline points="12 7 12 12 15.5 14"></polyline>
                 </svg>
             </button>
 
-            <!-- Dynamic Island decorativa (visibile solo su desktop) -->
-            <div class="hidden sm:flex w-24 h-7 bg-black rounded-full border border-neutral-900/90 items-center justify-end px-2.5">
-                <div class="w-2.5 h-2.5 rounded-full bg-neutral-900/90 border border-neutral-800/50"></div>
-            </div>
-
-            <!-- Spazio bilanciamento -->
-            <div class="w-9 h-9"></div>
+            <button type="button" aria-label="Modalità" class="btn-header w-11 h-11 rounded-full flex items-center justify-center">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="2" width="16" height="20" rx="2.5"></rect>
+                    <rect x="7.5" y="5.5" width="9" height="4" rx="0.8" fill="currentColor"></rect>
+                    <circle cx="8.5" cy="13" r="1" fill="currentColor" stroke="none"></circle>
+                    <circle cx="12" cy="13" r="1" fill="currentColor" stroke="none"></circle>
+                    <circle cx="15.5" cy="13" r="1" fill="currentColor" stroke="none"></circle>
+                    <circle cx="8.5" cy="16.5" r="1" fill="currentColor" stroke="none"></circle>
+                    <circle cx="12" cy="16.5" r="1" fill="currentColor" stroke="none"></circle>
+                    <circle cx="15.5" cy="16.5" r="1" fill="currentColor" stroke="none"></circle>
+                    <circle cx="8.5" cy="19.5" r="1" fill="currentColor" stroke="none"></circle>
+                    <circle cx="12" cy="19.5" r="1" fill="currentColor" stroke="none"></circle>
+                    <circle cx="15.5" cy="19.5" r="1" fill="currentColor" stroke="none"></circle>
+                </svg>
+            </button>
         </header>
 
         <!-- Area Display Risultati -->
         <section class="flex-1 flex flex-col justify-end items-end px-2 pb-5 overflow-hidden">
-            <!-- Espressione precedente stile moderno iOS -->
-            <div id="sub-display" class="text-[#8e8e93] text-[26px] sm:text-[28px] font-light min-h-[36px] mb-0.5 truncate max-w-full"></div>
+            <div id="sub-display" class="text-[#8e8e93] text-[24px] sm:text-[26px] font-light min-h-[34px] mb-0.5 truncate max-w-full"></div>
             
-            <!-- Numero principale -->
             <div id="display-wrapper" class="w-full flex justify-end items-end overflow-hidden">
-                <span id="display-text" class="text-white font-light text-[78px] sm:text-[86px] whitespace-nowrap">0</span>
+                <span id="display-text" class="text-white font-normal text-[78px] sm:text-[84px] whitespace-nowrap">0</span>
             </div>
         </section>
 
-        <!-- Tastierino 5x4 stile moderno iOS (con tasto +/- in basso a sinistra e icona calcolatrice sostituita da 0 circolare / standard pulito) -->
-        <section id="keypad" class="grid grid-cols-4 gap-3 sm:gap-3.5 w-full pb-4">
-            <!-- Riga 1: Backspace/AC, +/-, %, ÷ -->
-            <button data-action="clear" id="btn-clear" class="calc-btn btn-func aspect-square rounded-full flex items-center justify-center text-[30px] sm:text-[32px] font-normal">AC</button>
-            <button data-action="sign" class="calc-btn btn-func aspect-square rounded-full flex items-center justify-center text-[28px] sm:text-[30px] font-normal">
-                <span class="tracking-tighter">⁺∕₋</span>
+        <!-- Tastierino 5x4 -->
+        <section id="keypad" class="grid grid-cols-4 gap-3 sm:gap-3.5 w-full">
+            <!-- Riga 1 -->
+            <button data-action="backspace" aria-label="Cancella carattere" class="calc-btn btn-func aspect-square rounded-full flex items-center justify-center">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 6H9l-5 6 5 6h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z"></path>
+                    <line x1="17" y1="9.5" x2="12" y2="14.5"></line>
+                    <line x1="12" y1="9.5" x2="17" y2="14.5"></line>
+                </svg>
             </button>
-            <button data-action="percent" class="calc-btn btn-func aspect-square rounded-full flex items-center justify-center text-[30px] sm:text-[32px] font-normal">%</button>
-            <button data-operator="/" id="op-divide" class="calc-btn btn-op aspect-square rounded-full flex items-center justify-center text-[38px] sm:text-[42px] font-light pb-1">÷</button>
+            <button data-action="clear" id="btn-clear" class="calc-btn btn-func aspect-square rounded-full flex items-center justify-center text-[31px] sm:text-[33px] font-normal">AC</button>
+            <button data-action="percent" class="calc-btn btn-func aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[36px] font-light">%</button>
+            <button data-operator="/" id="op-divide" class="calc-btn btn-op aspect-square rounded-full flex items-center justify-center text-[42px] sm:text-[44px] font-light pb-1">÷</button>
 
             <!-- Riga 2 -->
             <button data-digit="7" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">7</button>
             <button data-digit="8" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">8</button>
             <button data-digit="9" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">9</button>
-            <button data-operator="*" id="op-multiply" class="calc-btn btn-op aspect-square rounded-full flex items-center justify-center text-[38px] sm:text-[42px] font-light pb-1">×</button>
+            <button data-operator="*" id="op-multiply" class="calc-btn btn-op aspect-square rounded-full flex items-center justify-center text-[42px] sm:text-[44px] font-light pb-1">×</button>
 
             <!-- Riga 3 -->
             <button data-digit="4" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">4</button>
             <button data-digit="5" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">5</button>
             <button data-digit="6" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">6</button>
-            <button data-operator="-" id="op-subtract" class="calc-btn btn-op aspect-square rounded-full flex items-center justify-center text-[38px] sm:text-[42px] font-light pb-1">−</button>
+            <button data-operator="-" id="op-subtract" class="calc-btn btn-op aspect-square rounded-full flex items-center justify-center text-[42px] sm:text-[44px] font-light pb-1">−</button>
 
             <!-- Riga 4 -->
             <button data-digit="1" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">1</button>
             <button data-digit="2" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">2</button>
             <button data-digit="3" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">3</button>
-            <button data-operator="+" id="op-add" class="calc-btn btn-op aspect-square rounded-full flex items-center justify-center text-[38px] sm:text-[42px] font-light pb-1">+</button>
+            <button data-operator="+" id="op-add" class="calc-btn btn-op aspect-square rounded-full flex items-center justify-center text-[42px] sm:text-[44px] font-light pb-1">+</button>
 
-            <!-- Riga 5: Tasto Modalità (decorativo/simmetrico), 0 circolare, virgola, uguale -->
-            <button type="button" aria-label="Modalità" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-white/90">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="4" y="2" width="16" height="20" rx="2.5"></rect>
-                    <line x1="8" y1="6" x2="16" y2="6"></line>
-                    <line x1="16" y1="14" x2="16" y2="18"></line>
-                    <path d="M16 10h.01"></path>
-                    <path d="M12 10h.01"></path>
-                    <path d="M8 10h.01"></path>
-                    <path d="M12 14h.01"></path>
-                    <path d="M8 14h.01"></path>
-                    <path d="M12 18h.01"></path>
-                    <path d="M8 18h.01"></path>
-                </svg>
+            <!-- Riga 5 -->
+            <button data-action="sign" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[32px] sm:text-[34px] font-normal">
+                <span class="tracking-tighter">⁺∕₋</span>
             </button>
             <button data-digit="0" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">0</button>
             <button data-action="decimal" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">,</button>
-            <button data-action="equals" id="op-equals" class="calc-btn btn-op aspect-square rounded-full flex items-center justify-center text-[38px] sm:text-[42px] font-light pb-1">=</button>
+            <button data-action="equals" id="op-equals" class="calc-btn btn-op aspect-square rounded-full flex items-center justify-center text-[42px] sm:text-[44px] font-light pb-1">=</button>
         </section>
 
-        <!-- Barra Home Indicator iPhone -->
-        <div class="w-full flex justify-center pb-1.5 pt-1">
-            <div class="home-indicator"></div>
-        </div>
-
-        <!-- Indicatore segreto visibile solo al mago (puntino di 3px in basso a sinistra: #2c2c2e = Magia attiva, nascosto = Normale) -->
-        <div id="magic-indicator" class="absolute bottom-3 left-4 w-[3px] h-[3px] rounded-full bg-[#2c2c2e] transition-opacity duration-200 pointer-events-none"></div>
+        <!-- Indicatore segreto visibile solo al mago -->
+        <div id="magic-indicator" class="absolute bottom-2.5 left-3.5 w-[3px] h-[3px] rounded-full bg-[#2c2c2e] transition-opacity duration-200 pointer-events-none"></div>
     </main>
 
     <script>
-        /**
-         * Logica Calcolatrice iOS con effetto "Toxic Force" istantaneo (Data e Ora in formato GGMMOOMM)
-         */
         (function () {
-            // --- STATO DELLA CALCOLATRICE ---
             const state = {
-                currentInput: '0',            // Stringa numerica attualmente visibile (con punto decimale interno '.')
-                previousValue: null,          // Valore accumulato precedente (Number)
-                operator: null,               // Operatore attivo: '+', '-', '*', '/'
-                waitingForOperand: false,     // True subito dopo aver premuto un operatore
-                hasPerformedOperation: false, // True se è stato già eseguito almeno un calcolo
-                justEvaluated: false,         // True subito dopo aver premuto '='
-                lastExpression: '',           // Testo opzionale nella riga superiore
+                expression: '0',       // Stringa completa dell'espressione (es. "9*9*9*9")
+                lastExpression: '',    // Riga grigia superiore dopo aver premuto '='
+                justEvaluated: false,  // True subito dopo '='
 
-                // --- STATO MAGIA ---
-                magicMode: true,              // Attiva all'avvio
-                trickArmed: false,            // True quando si preme '+' in Magic Mode
-                ghostRevealed: false,         // True dopo che il primo numero ha popolato l'intera differenza
-                targetDateNumber: 0,          // Intero GGMMOOMM bloccato al momento del primo tocco numerico
+                // Stato Magia
+                magicMode: true,
+                trickArmed: false,
+                ghostRevealed: false,
+                baseBeforePlus: 0,
+                targetDateNumber: 0,
 
-                // --- DOPPIO TAP SU AC ---
+                // Doppio tap su AC
                 lastClearTapTime: 0
             };
 
-            // --- ELEMENTI DOM ---
             const displayText = document.getElementById('display-text');
             const subDisplay = document.getElementById('sub-display');
-            const btnClear = document.getElementById('btn-clear');
             const magicIndicator = document.getElementById('magic-indicator');
 
-            const operatorButtons = {
-                '/': document.getElementById('op-divide'),
-                '*': document.getElementById('op-multiply'),
-                '-': document.getElementById('op-subtract'),
-                '+': document.getElementById('op-add')
+            const opSymbols = {
+                '+': '+',
+                '-': '−',
+                '*': '×',
+                '/': '÷'
             };
 
-            /**
-             * Calcola l'intero attuale nel formato GGMMOOMM (Giorno, Mese, Ora, Minuti)
-             */
+            function isOperator(ch) {
+                return ['+', '-', '*', '/'].includes(ch);
+            }
+
             function getCurrentDateTimeInteger() {
                 const now = new Date();
                 const day = String(now.getDate()).padStart(2, '0');
@@ -249,25 +220,18 @@
                 return parseInt(`${day}${month}${hours}${minutes}`, 10);
             }
 
-            /**
-             * Formatta un numero o stringa numerica in stile italiano
-             */
-            function formatItalianNumber(rawStr) {
-                if (rawStr === 'Errore') return 'Errore';
-
+            function formatItalianNumber(numStr) {
+                if (numStr === 'Errore') return 'Errore';
                 let isNegative = false;
-                let str = String(rawStr);
+                let str = String(numStr);
                 if (str.startsWith('-')) {
                     isNegative = true;
                     str = str.slice(1);
                 }
-
                 const parts = str.split('.');
                 let integerPart = parts[0] || '0';
                 const decimalPart = parts.length > 1 ? parts[1] : null;
-
                 integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-
                 let formatted = (isNegative ? '-' : '') + integerPart;
                 if (decimalPart !== null) {
                     formatted += ',' + decimalPart;
@@ -275,72 +239,47 @@
                 return formatted;
             }
 
-            /**
-             * Adatta dinamicamente la dimensione del font del display
-             */
+            // Formatta l'intera espressione mantenendo i punti delle migliaia e i simboli × ÷ − +
+            function formatExpressionForDisplay(expr) {
+                if (expr === 'Errore') return 'Errore';
+                // Divide mantenendo gli operatori
+                return expr.replace(/\d+(\.\d*)?/g, (match) => {
+                    const parts = match.split('.');
+                    const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+                    return parts.length > 1 ? `${intPart},${parts[1]}` : intPart;
+                }).replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−');
+            }
+
             function adjustDisplayFontSize(formattedStr) {
                 const len = formattedStr.length;
-                let sizePx = 84;
-
-                if (len <= 6) {
-                    sizePx = 84;
-                } else if (len === 7) {
-                    sizePx = 74;
-                } else if (len === 8) {
-                    sizePx = 66;
-                } else if (len === 9) {
-                    sizePx = 58;
-                } else if (len === 10) {
-                    sizePx = 52;
-                } else if (len === 11) {
-                    sizePx = 46;
-                } else {
-                    sizePx = 38;
-                }
+                let sizePx = 82;
+                if (len <= 6) sizePx = 82;
+                else if (len === 7) sizePx = 72;
+                else if (len === 8) sizePx = 64;
+                else if (len === 9) sizePx = 56;
+                else if (len === 10) sizePx = 50;
+                else if (len === 11) sizePx = 44;
+                else if (len <= 14) sizePx = 38;
+                else sizePx = 30;
 
                 if (window.innerWidth < 370) {
                     sizePx = Math.floor(sizePx * 0.88);
                 }
-
                 displayText.style.fontSize = `${sizePx}px`;
             }
 
-            /**
-             * Aggiorna l'interfaccia visiva
-             */
             function updateUI() {
-                const formatted = formatItalianNumber(state.currentInput);
+                const formatted = formatExpressionForDisplay(state.expression);
                 displayText.textContent = formatted;
                 adjustDisplayFontSize(formatted);
-
                 subDisplay.textContent = state.lastExpression;
-
-                if (state.currentInput !== '0' && !state.waitingForOperand && !state.justEvaluated) {
-                    btnClear.textContent = 'C';
-                } else {
-                    btnClear.textContent = 'AC';
-                }
-
-                Object.keys(operatorButtons).forEach(op => {
-                    const btn = operatorButtons[op];
-                    if (state.operator === op && state.waitingForOperand) {
-                        btn.classList.add('active-op');
-                    } else {
-                        btn.classList.remove('active-op');
-                    }
-                });
-
                 magicIndicator.style.opacity = state.magicMode ? '1' : '0';
             }
 
-            /**
-             * Attiva o disattiva la modalità magia tramite doppio tap su AC
-             */
             function toggleMagicMode() {
                 state.magicMode = !state.magicMode;
                 state.trickArmed = false;
                 state.ghostRevealed = false;
-
                 magicIndicator.classList.remove('pulse-indicator');
                 void magicIndicator.offsetWidth;
                 if (state.magicMode) {
@@ -349,61 +288,40 @@
                 updateUI();
             }
 
-            /**
-             * Esegue il calcolo matematico reale
-             */
-            function calculate(a, b, op) {
-                let res = 0;
-                switch (op) {
-                    case '+': res = a + b; break;
-                    case '-': res = a - b; break;
-                    case '*': res = a * b; break;
-                    case '/':
-                        if (b === 0) return 'Errore';
-                        res = a / b;
-                        break;
-                    default: return b;
+            function safeEvaluate(expr) {
+                try {
+                    let clean = expr;
+                    while (clean.length > 0 && isOperator(clean[clean.length - 1])) {
+                        clean = clean.slice(0, -1);
+                    }
+                    if (!clean) return 0;
+                    // Rimuove eventuali divisioni per 0
+                    const result = Function('"use strict";return (' + clean + ')')();
+                    if (!isFinite(result) || isNaN(result)) return 'Errore';
+                    return Math.round(result * 100000000) / 100000000;
+                } catch {
+                    return 'Errore';
                 }
-                return Math.round(res * 100000000) / 100000000;
             }
 
-            /**
-             * Arma la forzatura "Toxic Force" quando viene premuto '+'
-             */
-            function armMagicForce(baseValue) {
-                const targetInt = getCurrentDateTimeInteger();
-                const roundedBase = Math.round(baseValue);
-                const diff = targetInt - roundedBase;
-
-                if (diff <= 0) {
-                    state.trickArmed = false;
-                    state.ghostRevealed = false;
-                    return;
-                }
-
-                state.trickArmed = true;
-                state.ghostRevealed = false;
-                state.targetDateNumber = targetInt;
+            function getLastNumberPart(expr) {
+                const match = expr.match(/(\d+(\.\d*)?)$/);
+                return match ? match[1] : '';
             }
 
-            /**
-             * Gestisce la pressione di un tasto numerico (0-9)
-             */
             function handleDigit(digit) {
-                if (state.currentInput === 'Errore') {
-                    state.currentInput = '0';
+                if (state.expression === 'Errore') {
+                    state.expression = '0';
                 }
 
+                // --- MODALITÀ SCRITTURA FANTASMA ISTANTANEA ---
                 if (state.magicMode && state.trickArmed) {
                     if (!state.ghostRevealed) {
                         const freshTargetInt = getCurrentDateTimeInteger();
-                        const baseVal = Math.round(state.previousValue || 0);
-                        const exactDiff = freshTargetInt - baseVal;
-
+                        const exactDiff = freshTargetInt - Math.round(state.baseBeforePlus);
                         if (exactDiff > 0) {
                             state.targetDateNumber = freshTargetInt;
-                            state.currentInput = String(exactDiff);
-                            state.waitingForOperand = false;
+                            state.expression += String(exactDiff);
                             state.ghostRevealed = true;
                             state.justEvaluated = false;
                             updateUI();
@@ -416,91 +334,75 @@
                     }
                 }
 
-                if (state.waitingForOperand || state.justEvaluated) {
-                    state.currentInput = digit;
-                    state.waitingForOperand = false;
-                    if (state.justEvaluated) {
-                        state.lastExpression = '';
-                        state.hasPerformedOperation = false;
-                        state.justEvaluated = false;
-                    }
-                } else {
-                    const pureDigits = state.currentInput.replace(/[^0-9]/g, '');
-                    if (pureDigits.length >= 11) return;
-
-                    if (state.currentInput === '0') {
-                        state.currentInput = digit;
-                    } else {
-                        state.currentInput += digit;
-                    }
-                }
-
-                updateUI();
-            }
-
-            /**
-             * Gestisce la virgola decimale (',')
-             */
-            function handleDecimal() {
-                if (state.magicMode && state.trickArmed) return;
-
-                if (state.waitingForOperand || state.justEvaluated) {
-                    state.currentInput = '0.';
-                    state.waitingForOperand = false;
+                if (state.justEvaluated) {
+                    state.expression = digit;
+                    state.lastExpression = '';
                     state.justEvaluated = false;
                     updateUI();
                     return;
                 }
 
-                if (!state.currentInput.includes('.')) {
-                    state.currentInput += '.';
+                if (state.expression === '0') {
+                    state.expression = digit;
+                } else {
+                    const lastNum = getLastNumberPart(state.expression);
+                    if (lastNum === '0' && digit !== '.') {
+                        state.expression = state.expression.slice(0, -1) + digit;
+                    } else {
+                        state.expression += digit;
+                    }
                 }
                 updateUI();
             }
 
-            /**
-             * Gestisce gli operatori (+, −, ×, ÷)
-             */
-            function handleOperator(nextOp) {
-                if (state.currentInput === 'Errore') return;
-
-                const inputValue = parseFloat(state.currentInput);
-
-                if (state.operator && state.waitingForOperand) {
-                    state.operator = nextOp;
-                    if (state.magicMode && nextOp === '+' && state.previousValue !== null && state.previousValue !== 0) {
-                        armMagicForce(state.previousValue);
-                    } else {
-                        state.trickArmed = false;
-                        state.ghostRevealed = false;
-                    }
+            function handleDecimal() {
+                if (state.magicMode && state.trickArmed) return;
+                if (state.expression === 'Errore' || state.justEvaluated) {
+                    state.expression = '0.';
+                    state.justEvaluated = false;
                     updateUI();
                     return;
                 }
-
-                if (state.previousValue === null) {
-                    state.previousValue = inputValue;
-                } else if (state.operator) {
-                    if (state.magicMode && state.trickArmed && state.operator === '+') {
-                        const finalMagic = state.ghostRevealed ? state.targetDateNumber : getCurrentDateTimeInteger();
-                        state.currentInput = String(finalMagic);
-                        state.previousValue = finalMagic;
-                        state.trickArmed = false;
-                        state.ghostRevealed = false;
-                    } else {
-                        const result = calculate(state.previousValue, inputValue, state.operator);
-                        state.currentInput = String(result);
-                        state.previousValue = result === 'Errore' ? null : result;
-                    }
-                    state.hasPerformedOperation = true;
+                const lastChar = state.expression[state.expression.length - 1];
+                if (isOperator(lastChar)) {
+                    state.expression += '0.';
+                    updateUI();
+                    return;
                 }
+                const lastNum = getLastNumberPart(state.expression);
+                if (!lastNum.includes('.')) {
+                    state.expression += '.';
+                }
+                updateUI();
+            }
 
-                state.waitingForOperand = true;
-                state.operator = nextOp;
+            function handleOperator(nextOp) {
+                if (state.expression === 'Errore') return;
                 state.justEvaluated = false;
 
-                if (state.magicMode && nextOp === '+' && state.previousValue !== null && state.previousValue !== 0) {
-                    armMagicForce(state.previousValue);
+                const lastChar = state.expression[state.expression.length - 1];
+                if (isOperator(lastChar)) {
+                    state.expression = state.expression.slice(0, -1) + nextOp;
+                } else {
+                    state.expression += nextOp;
+                }
+
+                // Se premo '+' in modalità magia, arma la forzatura sul totale attuale
+                if (state.magicMode && nextOp === '+') {
+                    const exprWithoutPlus = state.expression.slice(0, -1);
+                    const val = safeEvaluate(exprWithoutPlus);
+                    if (val !== 'Errore' && val !== 0) {
+                        const targetInt = getCurrentDateTimeInteger();
+                        if (targetInt - Math.round(val) > 0) {
+                            state.baseBeforePlus = val;
+                            state.targetDateNumber = targetInt;
+                            state.trickArmed = true;
+                            state.ghostRevealed = false;
+                        } else {
+                            state.trickArmed = false;
+                            state.ghostRevealed = false;
+                        }
+                    }
                 } else {
                     state.trickArmed = false;
                     state.ghostRevealed = false;
@@ -509,81 +411,66 @@
                 updateUI();
             }
 
-            /**
-             * Gestisce il tasto Uguale ('=')
-             */
-            function handleEquals() {
-                if (state.operator === null || state.previousValue === null || state.currentInput === 'Errore') {
+            function handleBackspace() {
+                if (state.expression === 'Errore' || state.justEvaluated) {
+                    state.expression = '0';
+                    state.justEvaluated = false;
+                    updateUI();
+                    return;
+                }
+                if (state.magicMode && state.trickArmed && state.ghostRevealed) {
                     return;
                 }
 
-                if (state.magicMode && state.trickArmed && state.operator === '+') {
-                    const baseVal = Math.round(state.previousValue);
-                    const finalResult = state.ghostRevealed
-                        ? (baseVal + parseInt(state.currentInput, 10))
-                        : getCurrentDateTimeInteger();
-                    const shownSecondOperand = state.ghostRevealed
-                        ? parseInt(state.currentInput, 10)
-                        : (finalResult - baseVal);
+                const lastChar = state.expression[state.expression.length - 1];
+                if (isOperator(lastChar) && state.trickArmed) {
+                    state.trickArmed = false;
+                    state.ghostRevealed = false;
+                }
 
-                    state.lastExpression = `${formatItalianNumber(baseVal)} + ${formatItalianNumber(shownSecondOperand)}`;
-                    state.currentInput = String(finalResult);
-                    state.previousValue = null;
-                    state.operator = null;
-                    state.waitingForOperand = false;
-                    state.hasPerformedOperation = true;
+                if (state.expression.length > 1) {
+                    state.expression = state.expression.slice(0, -1);
+                } else {
+                    state.expression = '0';
+                }
+                updateUI();
+            }
+
+            function handleEquals() {
+                if (state.expression === 'Errore') return;
+
+                // Se c'è il trucco armato, esegui la rivelazione magica
+                if (state.magicMode && state.trickArmed) {
+                    const shownExpr = formatExpressionForDisplay(state.expression);
+                    const finalResult = state.ghostRevealed
+                        ? safeEvaluate(state.expression)
+                        : getCurrentDateTimeInteger();
+
+                    state.lastExpression = shownExpr;
+                    state.expression = String(finalResult);
                     state.justEvaluated = true;
                     state.trickArmed = false;
                     state.ghostRevealed = false;
-
                     updateUI();
                     return;
                 }
 
-                const inputValue = parseFloat(state.currentInput);
-                const opSymbol = { '+': '+', '-': '−', '*': '×', '/': '÷' }[state.operator];
-                const result = calculate(state.previousValue, inputValue, state.operator);
-
-                state.lastExpression = `${formatItalianNumber(state.previousValue)} ${opSymbol} ${formatItalianNumber(inputValue)}`;
-                state.currentInput = String(result);
-                state.previousValue = null;
-                state.operator = null;
-                state.waitingForOperand = false;
-                state.hasPerformedOperation = (result !== 'Errore' && result !== 0);
+                const shownExpr = formatExpressionForDisplay(state.expression);
+                const result = safeEvaluate(state.expression);
+                state.lastExpression = shownExpr;
+                state.expression = String(result);
                 state.justEvaluated = true;
-
                 updateUI();
             }
 
-            /**
-             * Gestisce il tasto AC / C e il doppio tocco segreto
-             */
             function handleClear() {
                 const now = Date.now();
                 const isDoubleTap = (now - state.lastClearTapTime) <= 600;
                 state.lastClearTapTime = now;
 
-                if (btnClear.textContent === 'C') {
-                    state.currentInput = '0';
-                    state.waitingForOperand = true;
-                    if (state.trickArmed) {
-                        state.ghostRevealed = false;
-                    }
-                    updateUI();
-
-                    if (isDoubleTap) {
-                        toggleMagicMode();
-                    }
-                    return;
-                }
-
-                state.currentInput = '0';
-                state.previousValue = null;
-                state.operator = null;
-                state.waitingForOperand = false;
-                state.hasPerformedOperation = false;
-                state.justEvaluated = false;
+                state.expression = '0';
                 state.lastExpression = '';
+                state.justEvaluated = false;
                 state.trickArmed = false;
                 state.ghostRevealed = false;
 
@@ -594,35 +481,31 @@
                 }
             }
 
-            /**
-             * Gestisce il cambio segno (+/-)
-             */
             function handleSign() {
-                if (state.currentInput === '0' || state.currentInput === 'Errore') return;
+                if (state.expression === '0' || state.expression === 'Errore') return;
                 if (state.magicMode && state.trickArmed) return;
 
-                if (state.currentInput.startsWith('-')) {
-                    state.currentInput = state.currentInput.slice(1);
-                } else {
-                    state.currentInput = '-' + state.currentInput;
+                const val = safeEvaluate(state.expression);
+                if (val !== 'Errore') {
+                    state.expression = String(-val);
+                    state.justEvaluated = false;
+                    updateUI();
                 }
-                updateUI();
             }
 
-            /**
-             * Gestisce la percentuale (%)
-             */
             function handlePercent() {
-                if (state.currentInput === 'Errore') return;
+                if (state.expression === 'Errore') return;
                 if (state.magicMode && state.trickArmed) return;
 
-                const val = parseFloat(state.currentInput);
-                const res = Math.round((val / 100) * 100000000) / 100000000;
-                state.currentInput = String(res);
-                updateUI();
+                const val = safeEvaluate(state.expression);
+                if (val !== 'Errore') {
+                    const res = Math.round((val / 100) * 100000000) / 100000000;
+                    state.expression = String(res);
+                    state.justEvaluated = false;
+                    updateUI();
+                }
             }
 
-            // --- EVENT LISTENER TASTIERINO ---
             document.getElementById('keypad').addEventListener('click', (e) => {
                 const btn = e.target.closest('button');
                 if (!btn) return;
@@ -633,6 +516,7 @@
                     handleOperator(btn.dataset.operator);
                 } else if (btn.dataset.action !== undefined) {
                     switch (btn.dataset.action) {
+                        case 'backspace': handleBackspace(); break;
                         case 'clear': handleClear(); break;
                         case 'sign': handleSign(); break;
                         case 'percent': handlePercent(); break;
@@ -642,7 +526,6 @@
                 }
             });
 
-            // --- SUPPORTO TASTIERA FISICA ---
             document.addEventListener('keydown', (e) => {
                 if (e.key >= '0' && e.key <= '9') {
                     handleDigit(e.key);
@@ -660,7 +543,9 @@
                 } else if (e.key === 'Enter' || e.key === '=') {
                     e.preventDefault();
                     handleEquals();
-                } else if (e.key === 'Escape' || e.key === 'Backspace') {
+                } else if (e.key === 'Backspace') {
+                    handleBackspace();
+                } else if (e.key === 'Escape') {
                     handleClear();
                 } else if (e.key === '%') {
                     handlePercent();
