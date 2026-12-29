@@ -9,7 +9,7 @@
     <title>Calcolatrice</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* Stile autentico iOS e prevenzione zoom/selezione accidentale durante il gioco */
+        /* Stile autentico iOS (iOS 18+ / 26/27 Liquid Glass & Dark Mode) e prevenzione zoom/selezione */
         * {
             -webkit-tap-highlight-color: transparent;
             -webkit-touch-callout: none;
@@ -29,44 +29,62 @@
             overflow: hidden;
         }
 
-        /* Colori ufficiali Calcolatrice iOS Dark Mode */
+        /* Tasti stile moderno iOS: circoli perfetti con leggero bordo interno e feedback elastico */
+        .calc-btn {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.1s cubic-bezier(0.25, 0.46, 0.45, 0.94), background-color 0.15s ease-out, color 0.15s ease-out;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .calc-btn:active, .calc-btn.pressed {
+            transform: scale(0.95);
+        }
+
+        /* Funzioni superiori (grigio medio-scuro moderno iOS con icone bianche) */
         .btn-func {
-            background-color: #a5a5a5;
-            color: #000000;
-            transition: background-color 0.12s ease-out;
+            background-color: #5c5c5e;
+            color: #ffffff;
         }
         .btn-func:active, .btn-func.pressed {
-            background-color: #d9d9d9;
+            background-color: #848487;
         }
 
+        /* Numeri (grigio scuro vellutato) */
         .btn-num {
-            background-color: #333333;
+            background-color: #2c2c2e;
             color: #ffffff;
-            transition: background-color 0.12s ease-out;
         }
         .btn-num:active, .btn-num.pressed {
-            background-color: #737373;
+            background-color: #545458;
         }
 
+        /* Operatori (arancione iOS brillante) */
         .btn-op {
             background-color: #ff9f0a;
             color: #ffffff;
-            transition: background-color 0.15s ease-out, color 0.15s ease-out;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
         }
         .btn-op:active, .btn-op.pressed {
-            background-color: #fcc78d;
+            background-color: #ffc56b;
         }
         .btn-op.active-op {
             background-color: #ffffff;
             color: #ff9f0a;
+            box-shadow: 0 0 12px rgba(255, 159, 10, 0.25);
         }
 
         /* Animazione fluida per il testo del display */
         #display-text {
             font-variant-numeric: tabular-nums;
-            letter-spacing: -0.02em;
+            letter-spacing: -0.025em;
             line-height: 1.05;
             transition: font-size 0.08s ease-out;
+        }
+
+        #sub-display {
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.01em;
         }
 
         /* Effetto flash ultra-discreto quando si cambia modalità con doppio AC */
@@ -77,65 +95,108 @@
         .pulse-indicator {
             animation: secretPulse 0.4s ease-out;
         }
+
+        /* Barra Home Indicator stile iPhone */
+        .home-indicator {
+            width: 134px;
+            height: 5px;
+            background-color: #ffffff;
+            border-radius: 999px;
+            opacity: 0.9;
+        }
     </style>
 </head>
 <body class="flex items-center justify-center bg-black">
 
     <!-- Contenitore principale responsive (a schermo intero su mobile, cornice iPhone su desktop) -->
-    <main class="relative w-full h-[100dvh] max-w-[430px] bg-black flex flex-col justify-between px-4 pb-6 pt-3 sm:h-[92dvh] sm:max-h-[880px] sm:rounded-[48px] sm:border sm:border-neutral-800 sm:shadow-2xl sm:px-5 sm:pb-8">
+    <main class="relative w-full h-[100dvh] max-w-[430px] bg-black flex flex-col justify-between px-4 pb-2 pt-3 sm:h-[92dvh] sm:max-h-[880px] sm:rounded-[52px] sm:border sm:border-neutral-800/80 sm:shadow-2xl sm:px-5 sm:pb-3">
 
-        <!-- Barra superiore 100% pulita senza icone o pulsanti aggiuntivi -->
-        <header class="w-full flex items-center justify-center pt-1 pb-2 px-1">
-            <div class="w-16 h-1 bg-neutral-900 rounded-full hidden sm:block"></div>
+        <!-- Barra superiore pulita con icona cronologia discreta (solo estetica) -->
+        <header class="w-full flex items-center justify-between pt-2 pb-1 px-1">
+            <!-- Icona Cronologia (menu a 3 linee stile iOS) -->
+            <button type="button" aria-label="Cronologia" class="w-9 h-9 flex items-center justify-center rounded-full text-[#ff9f0a] opacity-90 hover:opacity-100 active:scale-90 transition-transform">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <line x1="4" y1="7" x2="20" y2="7"></line>
+                    <line x1="4" y1="12" x2="20" y2="12"></line>
+                    <line x1="4" y1="17" x2="14" y2="17"></line>
+                </svg>
+            </button>
+
+            <!-- Dynamic Island decorativa (visibile solo su desktop) -->
+            <div class="hidden sm:flex w-24 h-7 bg-black rounded-full border border-neutral-900/90 items-center justify-end px-2.5">
+                <div class="w-2.5 h-2.5 rounded-full bg-neutral-900/90 border border-neutral-800/50"></div>
+            </div>
+
+            <!-- Spazio bilanciamento -->
+            <div class="w-9 h-9"></div>
         </header>
 
         <!-- Area Display Risultati -->
-        <section class="flex-1 flex flex-col justify-end items-end px-2 pb-4 overflow-hidden">
-            <!-- Piccola anteprima opzionale stile iOS 18 (mostra espressione solo se rilevante, molto discreta) -->
-            <div id="sub-display" class="text-neutral-500 text-lg sm:text-xl font-normal min-h-[28px] mb-1 tracking-tight truncate max-w-full"></div>
+        <section class="flex-1 flex flex-col justify-end items-end px-2 pb-5 overflow-hidden">
+            <!-- Espressione precedente stile moderno iOS -->
+            <div id="sub-display" class="text-[#8e8e93] text-[26px] sm:text-[28px] font-light min-h-[36px] mb-0.5 truncate max-w-full"></div>
             
             <!-- Numero principale -->
             <div id="display-wrapper" class="w-full flex justify-end items-end overflow-hidden">
-                <span id="display-text" class="text-white font-light text-[76px] sm:text-[84px] whitespace-nowrap">0</span>
+                <span id="display-text" class="text-white font-light text-[78px] sm:text-[86px] whitespace-nowrap">0</span>
             </div>
         </section>
 
-        <!-- Tastierino 5x4 stile iOS -->
-        <section id="keypad" class="grid grid-cols-4 gap-3 sm:gap-3.5 w-full">
-            <!-- Riga 1 -->
-            <button data-action="clear" id="btn-clear" class="btn-func aspect-square rounded-full flex items-center justify-center text-[30px] sm:text-[32px] font-medium">AC</button>
-            <button data-action="sign" class="btn-func aspect-square rounded-full flex items-center justify-center text-[28px] sm:text-[30px] font-medium">
+        <!-- Tastierino 5x4 stile moderno iOS (con tasto +/- in basso a sinistra e icona calcolatrice sostituita da 0 circolare / standard pulito) -->
+        <section id="keypad" class="grid grid-cols-4 gap-3 sm:gap-3.5 w-full pb-4">
+            <!-- Riga 1: Backspace/AC, +/-, %, ÷ -->
+            <button data-action="clear" id="btn-clear" class="calc-btn btn-func aspect-square rounded-full flex items-center justify-center text-[30px] sm:text-[32px] font-normal">AC</button>
+            <button data-action="sign" class="calc-btn btn-func aspect-square rounded-full flex items-center justify-center text-[28px] sm:text-[30px] font-normal">
                 <span class="tracking-tighter">⁺∕₋</span>
             </button>
-            <button data-action="percent" class="btn-func aspect-square rounded-full flex items-center justify-center text-[30px] sm:text-[32px] font-medium">%</button>
-            <button data-operator="/" id="op-divide" class="btn-op aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[40px] font-normal pb-1">÷</button>
+            <button data-action="percent" class="calc-btn btn-func aspect-square rounded-full flex items-center justify-center text-[30px] sm:text-[32px] font-normal">%</button>
+            <button data-operator="/" id="op-divide" class="calc-btn btn-op aspect-square rounded-full flex items-center justify-center text-[38px] sm:text-[42px] font-light pb-1">÷</button>
 
             <!-- Riga 2 -->
-            <button data-digit="7" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">7</button>
-            <button data-digit="8" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">8</button>
-            <button data-digit="9" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">9</button>
-            <button data-operator="*" id="op-multiply" class="btn-op aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[40px] font-normal pb-1">×</button>
+            <button data-digit="7" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">7</button>
+            <button data-digit="8" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">8</button>
+            <button data-digit="9" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">9</button>
+            <button data-operator="*" id="op-multiply" class="calc-btn btn-op aspect-square rounded-full flex items-center justify-center text-[38px] sm:text-[42px] font-light pb-1">×</button>
 
             <!-- Riga 3 -->
-            <button data-digit="4" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">4</button>
-            <button data-digit="5" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">5</button>
-            <button data-digit="6" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">6</button>
-            <button data-operator="-" id="op-subtract" class="btn-op aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[40px] font-normal pb-1">−</button>
+            <button data-digit="4" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">4</button>
+            <button data-digit="5" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">5</button>
+            <button data-digit="6" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">6</button>
+            <button data-operator="-" id="op-subtract" class="calc-btn btn-op aspect-square rounded-full flex items-center justify-center text-[38px] sm:text-[42px] font-light pb-1">−</button>
 
             <!-- Riga 4 -->
-            <button data-digit="1" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">1</button>
-            <button data-digit="2" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">2</button>
-            <button data-digit="3" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">3</button>
-            <button data-operator="+" id="op-add" class="btn-op aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[40px] font-normal pb-1">+</button>
+            <button data-digit="1" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">1</button>
+            <button data-digit="2" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">2</button>
+            <button data-digit="3" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">3</button>
+            <button data-operator="+" id="op-add" class="calc-btn btn-op aspect-square rounded-full flex items-center justify-center text-[38px] sm:text-[42px] font-light pb-1">+</button>
 
-            <!-- Riga 5 -->
-            <button data-digit="0" class="btn-num col-span-2 rounded-full flex items-center justify-start pl-7 sm:pl-8 text-[34px] sm:text-[38px] font-normal">0</button>
-            <button data-action="decimal" class="btn-num aspect-square rounded-full flex items-center justify-center text-[34px] sm:text-[38px] font-normal">,</button>
-            <button data-action="equals" id="op-equals" class="btn-op aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[40px] font-normal pb-1">=</button>
+            <!-- Riga 5: Tasto Modalità (decorativo/simmetrico), 0 circolare, virgola, uguale -->
+            <button type="button" aria-label="Modalità" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-white/90">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="2" width="16" height="20" rx="2.5"></rect>
+                    <line x1="8" y1="6" x2="16" y2="6"></line>
+                    <line x1="16" y1="14" x2="16" y2="18"></line>
+                    <path d="M16 10h.01"></path>
+                    <path d="M12 10h.01"></path>
+                    <path d="M8 10h.01"></path>
+                    <path d="M12 14h.01"></path>
+                    <path d="M8 14h.01"></path>
+                    <path d="M12 18h.01"></path>
+                    <path d="M8 18h.01"></path>
+                </svg>
+            </button>
+            <button data-digit="0" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">0</button>
+            <button data-action="decimal" class="calc-btn btn-num aspect-square rounded-full flex items-center justify-center text-[36px] sm:text-[38px] font-normal">,</button>
+            <button data-action="equals" id="op-equals" class="calc-btn btn-op aspect-square rounded-full flex items-center justify-center text-[38px] sm:text-[42px] font-light pb-1">=</button>
         </section>
 
+        <!-- Barra Home Indicator iPhone -->
+        <div class="w-full flex justify-center pb-1.5 pt-1">
+            <div class="home-indicator"></div>
+        </div>
+
         <!-- Indicatore segreto visibile solo al mago (puntino di 3px in basso a sinistra: #2c2c2e = Magia attiva, nascosto = Normale) -->
-        <div id="magic-indicator" class="absolute bottom-2.5 left-3.5 w-[3px] h-[3px] rounded-full bg-[#2c2c2e] transition-opacity duration-200 pointer-events-none"></div>
+        <div id="magic-indicator" class="absolute bottom-3 left-4 w-[3px] h-[3px] rounded-full bg-[#2c2c2e] transition-opacity duration-200 pointer-events-none"></div>
     </main>
 
     <script>
@@ -178,7 +239,6 @@
 
             /**
              * Calcola l'intero attuale nel formato GGMMOOMM (Giorno, Mese, Ora, Minuti)
-             * Esempio: 12 Dicembre ore 13:12 -> 12121312
              */
             function getCurrentDateTimeInteger() {
                 const now = new Date();
@@ -190,8 +250,7 @@
             }
 
             /**
-             * Formatta un numero o stringa numerica in stile italiano (punto per le migliaia, virgola per i decimali)
-             * Esempio: "12121312" -> "12.121.312"
+             * Formatta un numero o stringa numerica in stile italiano
              */
             function formatItalianNumber(rawStr) {
                 if (rawStr === 'Errore') return 'Errore';
@@ -207,7 +266,6 @@
                 let integerPart = parts[0] || '0';
                 const decimalPart = parts.length > 1 ? parts[1] : null;
 
-                // Aggiunge punti ogni 3 cifre nella parte intera
                 integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
                 let formatted = (isNegative ? '-' : '') + integerPart;
@@ -218,24 +276,24 @@
             }
 
             /**
-             * Adatta dinamicamente la dimensione del font del display in base alla lunghezza del numero
+             * Adatta dinamicamente la dimensione del font del display
              */
             function adjustDisplayFontSize(formattedStr) {
                 const len = formattedStr.length;
-                let sizePx = 82;
+                let sizePx = 84;
 
                 if (len <= 6) {
-                    sizePx = 82;
+                    sizePx = 84;
                 } else if (len === 7) {
-                    sizePx = 72;
+                    sizePx = 74;
                 } else if (len === 8) {
-                    sizePx = 64;
+                    sizePx = 66;
                 } else if (len === 9) {
-                    sizePx = 56;
+                    sizePx = 58;
                 } else if (len === 10) {
-                    sizePx = 50;
+                    sizePx = 52;
                 } else if (len === 11) {
-                    sizePx = 45;
+                    sizePx = 46;
                 } else {
                     sizePx = 38;
                 }
@@ -248,7 +306,7 @@
             }
 
             /**
-             * Aggiorna l'interfaccia visiva (display, tasto AC/C, evidenziazione operatori, puntino 3px)
+             * Aggiorna l'interfaccia visiva
              */
             function updateUI() {
                 const formatted = formatItalianNumber(state.currentInput);
@@ -257,14 +315,12 @@
 
                 subDisplay.textContent = state.lastExpression;
 
-                // Tasto AC vs C (come su iOS: se c'è un numero inserito diverso da 0 e non si è appena premuto '=', mostra 'C')
                 if (state.currentInput !== '0' && !state.waitingForOperand && !state.justEvaluated) {
                     btnClear.textContent = 'C';
                 } else {
                     btnClear.textContent = 'AC';
                 }
 
-                // Evidenziazione operatore attivo
                 Object.keys(operatorButtons).forEach(op => {
                     const btn = operatorButtons[op];
                     if (state.operator === op && state.waitingForOperand) {
@@ -274,7 +330,6 @@
                     }
                 });
 
-                // Puntino segreto 3px (#2c2c2e) in basso a sinistra
                 magicIndicator.style.opacity = state.magicMode ? '1' : '0';
             }
 
@@ -295,7 +350,7 @@
             }
 
             /**
-             * Esegue il calcolo matematico reale tra due numeri
+             * Esegue il calcolo matematico reale
              */
             function calculate(a, b, op) {
                 let res = 0;
@@ -339,10 +394,7 @@
                     state.currentInput = '0';
                 }
 
-                // --- MODALITÀ SCRITTURA FANTASMA ISTANTANEA ---
                 if (state.magicMode && state.trickArmed) {
-                    // Al primo singolo numero toccato dopo '+', calcola l'ora esatta in questo istante
-                    // e inserisce CONTEMPORANEAMENTE tutte le cifre della differenza necessaria!
                     if (!state.ghostRevealed) {
                         const freshTargetInt = getCurrentDateTimeInteger();
                         const baseVal = Math.round(state.previousValue || 0);
@@ -357,17 +409,13 @@
                             updateUI();
                             return;
                         } else {
-                            // Se per assurdo la base superasse il target, disarma e prosegui normalmente
                             state.trickArmed = false;
                         }
                     } else {
-                        // Eventuali altri tocchi numerici successivi vengono ignorati silenziosamente
-                        // così il numero completo già inserito resta intatto fino al '='
                         return;
                     }
                 }
 
-                // --- COMPORTAMENTO CALCOLATRICE NORMALE ---
                 if (state.waitingForOperand || state.justEvaluated) {
                     state.currentInput = digit;
                     state.waitingForOperand = false;
@@ -394,9 +442,7 @@
              * Gestisce la virgola decimale (',')
              */
             function handleDecimal() {
-                if (state.magicMode && state.trickArmed) {
-                    return;
-                }
+                if (state.magicMode && state.trickArmed) return;
 
                 if (state.waitingForOperand || state.justEvaluated) {
                     state.currentInput = '0.';
@@ -420,7 +466,6 @@
 
                 const inputValue = parseFloat(state.currentInput);
 
-                // Cambio operatore prima di digitare il secondo numero
                 if (state.operator && state.waitingForOperand) {
                     state.operator = nextOp;
                     if (state.magicMode && nextOp === '+' && state.previousValue !== null && state.previousValue !== 0) {
@@ -454,7 +499,6 @@
                 state.operator = nextOp;
                 state.justEvaluated = false;
 
-                // Innesca il trucco quando si preme '+' partendo da un risultato o da un numero
                 if (state.magicMode && nextOp === '+' && state.previousValue !== null && state.previousValue !== 0) {
                     armMagicForce(state.previousValue);
                 } else {
@@ -473,11 +517,8 @@
                     return;
                 }
 
-                // --- RIVELAZIONE MAGICA ---
                 if (state.magicMode && state.trickArmed && state.operator === '+') {
                     const baseVal = Math.round(state.previousValue);
-                    // Se lo spettatore ha già toccato un numero, la differenza a schermo è già fissata su state.currentInput
-                    // e la somma aritmetica dà esattamente state.targetDateNumber!
                     const finalResult = state.ghostRevealed
                         ? (baseVal + parseInt(state.currentInput, 10))
                         : getCurrentDateTimeInteger();
@@ -499,7 +540,6 @@
                     return;
                 }
 
-                // --- CALCOLO NORMALE ---
                 const inputValue = parseFloat(state.currentInput);
                 const opSymbol = { '+': '+', '-': '−', '*': '×', '/': '÷' }[state.operator];
                 const result = calculate(state.previousValue, inputValue, state.operator);
@@ -516,14 +556,13 @@
             }
 
             /**
-             * Gestisce il tasto AC / C e il doppio tocco segreto (entro 600ms) per attivare/disattivare la magia
+             * Gestisce il tasto AC / C e il doppio tocco segreto
              */
             function handleClear() {
                 const now = Date.now();
                 const isDoubleTap = (now - state.lastClearTapTime) <= 600;
                 state.lastClearTapTime = now;
 
-                // Se il tasto mostra 'C' (cancellazione parziale dell'operando corrente)
                 if (btnClear.textContent === 'C') {
                     state.currentInput = '0';
                     state.waitingForOperand = true;
@@ -538,7 +577,6 @@
                     return;
                 }
 
-                // Reset completo (AC)
                 state.currentInput = '0';
                 state.previousValue = null;
                 state.operator = null;
@@ -584,7 +622,7 @@
                 updateUI();
             }
 
-            // --- EVENT LISTENER TASTIERINO (Click / Touch immediato) ---
+            // --- EVENT LISTENER TASTIERINO ---
             document.getElementById('keypad').addEventListener('click', (e) => {
                 const btn = e.target.closest('button');
                 if (!btn) return;
@@ -604,7 +642,7 @@
                 }
             });
 
-            // --- SUPPORTO TASTIERA FISICA (utile per testare da PC) ---
+            // --- SUPPORTO TASTIERA FISICA ---
             document.addEventListener('keydown', (e) => {
                 if (e.key >= '0' && e.key <= '9') {
                     handleDigit(e.key);
@@ -629,7 +667,6 @@
                 }
             });
 
-            // Inizializzazione display all'avvio
             updateUI();
         })();
     </script>
